@@ -7,6 +7,7 @@ import { getSupabaseEnv } from "@/lib/supabase/env";
 import { DashboardNav } from "@/components/DashboardNav";
 import { LinkItem, Profile, Scan } from "@/types/database";
 import {
+  AlertCircle,
   ArrowUpRight,
   BarChart3,
   Globe,
@@ -32,20 +33,29 @@ async function AnalyticsContent() {
     redirect("/login");
   }
 
-  const [{ data: profileData }, { data: linksData }, { data: scansData }] =
-    await Promise.all([
-      supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-      supabase
-        .from("links")
-        .select("*")
-        .eq("profile_id", user.id)
-        .order("clicks", { ascending: false }),
-      supabase
-        .from("scans")
-        .select("*")
-        .eq("profile_id", user.id)
-        .order("created_at", { ascending: false }),
-    ]);
+  const [
+    { data: profileData, error: profileError },
+    { data: linksData, error: linksError },
+    { data: scansData, error: scansError },
+  ] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+    supabase
+      .from("links")
+      .select("*")
+      .eq("profile_id", user.id)
+      .order("clicks", { ascending: false }),
+    supabase
+      .from("scans")
+      .select("*")
+      .eq("profile_id", user.id)
+      .order("created_at", { ascending: false }),
+  ]);
+
+  const queryErrors = [
+    profileError ? `Profile: ${profileError.message}` : null,
+    linksError ? `Links: ${linksError.message}` : null,
+    scansError ? `Scans: ${scansError.message}` : null,
+  ].filter(Boolean);
 
   const profile = (profileData as Profile | null) ?? null;
   const links = (linksData as LinkItem[]) ?? [];
@@ -110,15 +120,30 @@ async function AnalyticsContent() {
               Open Live Card
               <ArrowUpRight className="w-3.5 h-3.5" />
             </Link>
-          ) : (
+          ) : queryErrors.length === 0 ? (
             <Link
               href="/dashboard"
               className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition-colors self-start sm:self-auto"
             >
               Create Your Card First
             </Link>
-          )}
+          ) : null}
         </div>
+
+        {queryErrors.length > 0 && (
+          <div
+            role="alert"
+            className="rounded-2xl border border-red-200 bg-red-50 p-4 text-xs text-red-800 flex items-start gap-3"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+            <div className="space-y-1">
+              <p className="font-semibold">
+                Could not load some analytics data from Supabase
+              </p>
+              <p className="text-red-700">{queryErrors.join(" • ")}</p>
+            </div>
+          </div>
+        )}
 
         {/* Summary KPIs */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

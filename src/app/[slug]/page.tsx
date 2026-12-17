@@ -1,10 +1,16 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { getSupabaseEnv } from "@/lib/supabase/env";
+import {
+  checkRateLimit,
+  getClientIp,
+  isAutomatedRequest,
+} from "@/lib/rate-limit";
 import { parseScanSource } from "@/lib/utils";
 import { CardView } from "@/components/CardView";
 import { LinkItem, Profile } from "@/types/database";
@@ -53,18 +59,38 @@ async function PublicCardContent({
     notFound();
   }
 
-  const [{ slug }, resolvedSearchParams] = await Promise.all([
+  const [{ slug }, resolvedSearchParams, reqHeaders] = await Promise.all([
     params,
     searchParams,
+    headers(),
   ]);
   const cleanSlug = slug.toLowerCase();
 
   const supabase = await createClient();
-  const { data: profileData } = await supabase
+  const { data: profileData, error: profileError } = await supabase
     .from("profiles")
     .select("*")
     .eq("slug", cleanSlug)
     .maybeSingle();
+
+  if (profileError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
+        <div
+          role="alert"
+          className="max-w-sm rounded-2xl border border-red-200 bg-white p-6 text-center space-y-2 shadow-xs"
+        >
+          <h1 className="text-base font-bold text-slate-900">
+            Unable to load card
+          </h1>
+          <p className="text-xs text-slate-600">
+            We couldn&apos;t reach the profile database right now. Please try
+            again shortly.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const profile = profileData as Profile | null;
   if (!profile) {
@@ -72,6 +98,11 @@ async function PublicCardContent({
   }
 
   const source = parseScanSource(resolvedSearchParams.src);
+  const ip = getClientIp(reqHeaders);
+  const shouldLogScan =
+    !isAutomatedRequest(reqHeaders) &&
+    checkRateLimit(`scan:${ip}:${profile.id}:${source}`, 1, 60_000) &&
+    checkRateLimit(`scan-ip:${ip}`, 20, 60_000);
 
   const [{ data: linksData }] = await Promise.all([
     supabase
@@ -79,10 +110,12 @@ async function PublicCardContent({
       .select("*")
       .eq("profile_id", profile.id)
       .order("sort_order", { ascending: true }),
-    supabase.from("scans").insert({
-      profile_id: profile.id,
-      source,
-    }),
+    shouldLogScan
+      ? supabase.from("scans").insert({
+          profile_id: profile.id,
+          source,
+        })
+      : Promise.resolve({ error: null }),
   ]);
 
   const links = (linksData as LinkItem[]) ?? [];

@@ -50,7 +50,10 @@ export function CardView({
 
   const primaryText = lightBg ? "text-slate-900" : "text-white";
   const secondaryText = lightBg ? "text-slate-600" : "text-slate-300";
-  const mutedText = lightBg ? "text-slate-400" : "text-slate-400";
+  const mutedText = lightBg ? "text-slate-500" : "text-slate-300";
+  const focusRing = lightBg
+    ? "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+    : "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
   const cardSurfaceStyle: React.CSSProperties = {
     backgroundColor: lightBg
       ? "rgba(15, 23, 42, 0.04)"
@@ -155,7 +158,7 @@ export function CardView({
               <a
                 href={`/api/vcard/${encodeURIComponent(slug)}`}
                 download={`${slug}.vcf`}
-                className="w-full py-3 px-4 rounded-xl font-semibold text-sm shadow-sm flex items-center justify-center gap-2 transition-transform active:scale-[0.98]"
+                className={`w-full py-3 px-4 rounded-xl font-semibold text-sm shadow-sm flex items-center justify-center gap-2 transition-transform active:scale-[0.98] ${focusRing}`}
                 style={{
                   backgroundColor: safeTheme,
                   color: themeTextColor,
@@ -172,7 +175,7 @@ export function CardView({
                     "Downloads a .vcf contact card with phone, email, and profile URL."
                   )
                 }
-                className="w-full py-3 px-4 rounded-xl font-semibold text-sm shadow-sm flex items-center justify-center gap-2 transition-transform active:scale-[0.98] cursor-pointer"
+                className={`w-full py-3 px-4 rounded-xl font-semibold text-sm shadow-sm flex items-center justify-center gap-2 transition-transform active:scale-[0.98] cursor-pointer ${focusRing}`}
                 style={{
                   backgroundColor: safeTheme,
                   color: themeTextColor,
@@ -190,6 +193,7 @@ export function CardView({
               {phone && (
                 <a
                   href={mode === "public" ? `tel:${phone}` : undefined}
+                  aria-label={`Call ${phone}`}
                   onClick={(e) => {
                     if (mode !== "public") {
                       e.preventDefault();
@@ -197,7 +201,7 @@ export function CardView({
                     }
                   }}
                   style={cardSurfaceStyle}
-                  className={`border rounded-xl py-2.5 px-3 flex items-center justify-center gap-2 text-xs font-medium transition-opacity hover:opacity-80 ${primaryText} ${
+                  className={`border rounded-xl py-2.5 px-3 flex items-center justify-center gap-2 text-xs font-medium transition-opacity hover:opacity-80 ${primaryText} ${focusRing} ${
                     !email ? "col-span-2" : ""
                   }`}
                 >
@@ -208,6 +212,7 @@ export function CardView({
               {email && (
                 <a
                   href={mode === "public" ? `mailto:${email}` : undefined}
+                  aria-label={`Email ${email}`}
                   onClick={(e) => {
                     if (mode !== "public") {
                       e.preventDefault();
@@ -215,7 +220,7 @@ export function CardView({
                     }
                   }}
                   style={cardSurfaceStyle}
-                  className={`border rounded-xl py-2.5 px-3 flex items-center justify-center gap-2 text-xs font-medium transition-opacity hover:opacity-80 ${primaryText} ${
+                  className={`border rounded-xl py-2.5 px-3 flex items-center justify-center gap-2 text-xs font-medium transition-opacity hover:opacity-80 ${primaryText} ${focusRing} ${
                     !phone ? "col-span-2" : ""
                   }`}
                 >
@@ -247,7 +252,7 @@ export function CardView({
                       rel="noopener noreferrer"
                       onClick={() => trackClick(link.id)}
                       style={cardSurfaceStyle}
-                      className={`group border rounded-xl py-3.5 px-4 flex items-center justify-between gap-3 transition-all hover:scale-[1.01] active:scale-[0.99] ${primaryText}`}
+                      className={`group border rounded-xl py-3.5 px-4 flex items-center justify-between gap-3 transition-all hover:scale-[1.01] active:scale-[0.99] ${primaryText} ${focusRing}`}
                     >
                       <span className="text-sm font-medium truncate">
                         {link.title || safeHref}
@@ -270,7 +275,7 @@ export function CardView({
                       )
                     }
                     style={cardSurfaceStyle}
-                    className={`w-full text-left group border rounded-xl py-3.5 px-4 flex items-center justify-between gap-3 transition-all hover:scale-[1.01] cursor-pointer ${primaryText}`}
+                    className={`w-full text-left group border rounded-xl py-3.5 px-4 flex items-center justify-between gap-3 transition-all hover:scale-[1.01] cursor-pointer ${primaryText} ${focusRing}`}
                   >
                     <span className="text-sm font-medium truncate">
                       {link.title || "Untitled Link"}

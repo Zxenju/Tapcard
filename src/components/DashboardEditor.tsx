@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { LinkItem, Profile } from "@/types/database";
@@ -13,6 +14,7 @@ import {
   ArrowDown,
   ArrowUp,
   CheckCircle2,
+  ExternalLink,
   ImagePlus,
   Link2,
   Loader2,
@@ -20,6 +22,7 @@ import {
   Plus,
   Save,
   Smartphone,
+  Sparkles,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -38,6 +41,7 @@ interface DashboardEditorProps {
   userEmail: string | null;
   initialProfile: Profile | null;
   initialLinks: LinkItem[];
+  loadError?: string | null;
 }
 
 const THEME_SWATCHES = [
@@ -63,6 +67,7 @@ export function DashboardEditor({
   userEmail,
   initialProfile,
   initialLinks,
+  loadError = null,
 }: DashboardEditorProps) {
   const router = useRouter();
 
@@ -461,29 +466,119 @@ export function DashboardEditor({
                   Customize your digital card details, branding, and links.
                 </p>
               </div>
-              <button
-                type="submit"
-                disabled={saving || slugStatus === "taken" || slugStatus === "invalid"}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-slate-800 disabled:opacity-50 transition-colors cursor-pointer"
-              >
-                {saving ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Save className="w-4 h-4" />
-                )}
-                Save Profile
-              </button>
+              <div className="flex items-center gap-2">
+                <a
+                  href="#mobile-preview-panel"
+                  className="lg:hidden inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                >
+                  <Smartphone className="w-3.5 h-3.5" />
+                  Preview &amp; QR
+                </a>
+                <button
+                  type="submit"
+                  disabled={
+                    Boolean(loadError) ||
+                    saving ||
+                    slugStatus === "taken" ||
+                    slugStatus === "invalid"
+                  }
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-slate-800 disabled:opacity-50 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                >
+                  {saving ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Save className="w-4 h-4" />
+                  )}
+                  {savedSlug ? "Save Changes" : "Publish Card"}
+                </button>
+              </div>
             </div>
 
+            {loadError && (
+              <div
+                role="alert"
+                className="rounded-2xl border border-red-200 bg-red-50 p-4 text-xs text-red-800 flex items-start gap-2.5"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+                <div className="space-y-1">
+                  <p className="font-semibold">
+                    Could not load your saved card from Supabase
+                  </p>
+                  <p className="text-red-700">
+                    {loadError}. Saving is paused so your existing card is not
+                    overwritten. Refresh the page once your connection or
+                    permissions are restored.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {!loadError && !savedSlug && (
+              <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 sm:p-5 space-y-2.5">
+                <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                  <Sparkles className="w-4 h-4 text-blue-600 shrink-0" />
+                  Welcome! Publish your TapCard in 3 quick steps
+                </div>
+                <ol className="grid sm:grid-cols-3 gap-2 text-xs text-slate-700">
+                  <li className="rounded-xl bg-white/80 border border-blue-100 px-3 py-2">
+                    <span className="font-semibold text-blue-700">1.</span>{" "}
+                    Claim your unique <code className="font-mono">/slug</code>
+                  </li>
+                  <li className="rounded-xl bg-white/80 border border-blue-100 px-3 py-2">
+                    <span className="font-semibold text-blue-700">2.</span>{" "}
+                    Add business name, contact &amp; links
+                  </li>
+                  <li className="rounded-xl bg-white/80 border border-blue-100 px-3 py-2">
+                    <span className="font-semibold text-blue-700">3.</span>{" "}
+                    Click <strong>Publish Card</strong> to unlock QR &amp; NFC
+                  </li>
+                </ol>
+              </div>
+            )}
+
+            {!loadError && savedSlug && (
+              <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-slate-600">
+                  Live card URL:{" "}
+                  <code className="font-mono font-semibold text-slate-900">
+                    /{savedSlug}
+                  </code>
+                </span>
+                <div className="flex items-center gap-3">
+                  <Link
+                    href={`/${savedSlug}`}
+                    target="_blank"
+                    className="inline-flex items-center gap-1 font-semibold text-blue-600 hover:text-blue-700"
+                  >
+                    Open Card
+                    <ExternalLink className="w-3 h-3" />
+                  </Link>
+                  <Link
+                    href="/dashboard/analytics"
+                    className="font-semibold text-slate-700 hover:text-slate-900"
+                  >
+                    View Analytics →
+                  </Link>
+                </div>
+              </div>
+            )}
+
             {error && (
-              <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-700 flex items-start gap-2.5">
+              <div
+                role="alert"
+                className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-700 flex items-start gap-2.5"
+              >
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
 
             {success && (
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-700 flex items-start gap-2.5">
+              <div
+                role="status"
+                aria-live="polite"
+                className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-700 flex items-start gap-2.5"
+              >
                 <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{success}</span>
               </div>
@@ -514,11 +609,16 @@ export function DashboardEditor({
                     onChange={(e) => handleSlugInput(e.target.value)}
                     onBlur={() => setSlug(sanitizeSlug(slug))}
                     placeholder="your-business"
+                    aria-describedby="slug-status"
+                    aria-invalid={slugStatus === "taken" || slugStatus === "invalid"}
                     className="w-full py-2.5 pr-3.5 text-sm font-mono text-slate-900 placeholder:text-slate-400 focus:outline-none bg-transparent"
                   />
                 </div>
                 {slugMessage && (
                   <p
+                    id="slug-status"
+                    role="status"
+                    aria-live="polite"
                     className={`mt-1.5 text-xs font-medium ${
                       slugStatus === "available"
                         ? "text-emerald-600"
@@ -671,21 +771,27 @@ export function DashboardEditor({
 
               <div className="grid sm:grid-cols-2 gap-5">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-2">
+                  <label
+                    htmlFor="theme-color-hex"
+                    className="block text-xs font-semibold text-slate-600 mb-2"
+                  >
                     Brand Accent Color
                   </label>
                   <div className="flex items-center gap-2.5">
                     <input
+                      id="theme-color-picker"
                       type="color"
                       value={themeColor}
                       onChange={(e) => setThemeColor(e.target.value)}
                       aria-label="Theme color picker"
-                      className="w-10 h-10 rounded-xl border border-slate-200 cursor-pointer p-0.5 bg-white"
+                      className="w-10 h-10 rounded-xl border border-slate-200 cursor-pointer p-0.5 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                     />
                     <input
+                      id="theme-color-hex"
                       type="text"
                       value={themeColor}
                       onChange={(e) => setThemeColor(e.target.value)}
+                      aria-label="Brand accent hex color"
                       className="w-28 rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-mono text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none"
                     />
                   </div>
@@ -697,7 +803,7 @@ export function DashboardEditor({
                         onClick={() => setThemeColor(swatch)}
                         aria-label={`Select theme color ${swatch}`}
                         style={{ backgroundColor: swatch }}
-                        className={`w-6 h-6 rounded-full border cursor-pointer transition-transform ${
+                        className={`w-6 h-6 rounded-full border cursor-pointer transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${
                           themeColor.toLowerCase() === swatch
                             ? "scale-110 ring-2 ring-slate-900 ring-offset-1"
                             : "border-slate-300"
@@ -708,21 +814,27 @@ export function DashboardEditor({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-2">
+                  <label
+                    htmlFor="bg-color-hex"
+                    className="block text-xs font-semibold text-slate-600 mb-2"
+                  >
                     Card Background Color
                   </label>
                   <div className="flex items-center gap-2.5">
                     <input
+                      id="bg-color-picker"
                       type="color"
                       value={bgColor}
                       onChange={(e) => setBgColor(e.target.value)}
                       aria-label="Background color picker"
-                      className="w-10 h-10 rounded-xl border border-slate-200 cursor-pointer p-0.5 bg-white"
+                      className="w-10 h-10 rounded-xl border border-slate-200 cursor-pointer p-0.5 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                     />
                     <input
+                      id="bg-color-hex"
                       type="text"
                       value={bgColor}
                       onChange={(e) => setBgColor(e.target.value)}
+                      aria-label="Card background hex color"
                       className="w-28 rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-mono text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none"
                     />
                   </div>
@@ -734,7 +846,7 @@ export function DashboardEditor({
                         onClick={() => setBgColor(swatch)}
                         aria-label={`Select background color ${swatch}`}
                         style={{ backgroundColor: swatch }}
-                        className={`w-6 h-6 rounded-full border cursor-pointer transition-transform ${
+                        className={`w-6 h-6 rounded-full border cursor-pointer transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${
                           bgColor.toLowerCase() === swatch
                             ? "scale-110 ring-2 ring-slate-900 ring-offset-1"
                             : "border-slate-300"
@@ -819,20 +931,24 @@ export function DashboardEditor({
 
                       <div className="grid sm:grid-cols-2 gap-2.5">
                         <input
+                          id={`link-title-${idx}`}
                           type="text"
                           value={item.title}
                           onChange={(e) =>
                             updateLink(item.id, "title", e.target.value)
                           }
+                          aria-label={`Link ${idx + 1} title`}
                           placeholder="Title (e.g. Book a Call)"
                           className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
                         />
                         <input
+                          id={`link-url-${idx}`}
                           type="text"
                           value={item.url}
                           onChange={(e) =>
                             updateLink(item.id, "url", e.target.value)
                           }
+                          aria-label={`Link ${idx + 1} URL`}
                           placeholder="https://example.com"
                           className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
                         />
@@ -845,7 +961,10 @@ export function DashboardEditor({
           </form>
 
           {/* Right Column: Live Mobile Preview + QR/NFC Export */}
-          <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-6">
+          <div
+            id="mobile-preview-panel"
+            className="lg:col-span-5 lg:sticky lg:top-24 space-y-6 scroll-mt-24"
+          >
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col items-center">
               <div className="w-full flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
@@ -885,7 +1004,11 @@ export function DashboardEditor({
                   />
                 </div>
                 {previewToast && (
-                  <div className="absolute bottom-6 left-6 right-6 rounded-xl bg-slate-900/95 text-white text-xs px-3 py-2 shadow-lg text-center">
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="absolute bottom-6 left-6 right-6 rounded-xl bg-slate-900/95 text-white text-xs px-3 py-2 shadow-lg text-center"
+                  >
                     {previewToast}
                   </div>
                 )}

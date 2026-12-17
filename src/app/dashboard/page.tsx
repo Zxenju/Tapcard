@@ -42,17 +42,20 @@ async function DashboardContent() {
     redirect("/login");
   }
 
-  const { data: profileData } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
+  const [{ data: profileData, error: profileError }, { data: linksData, error: linksError }] =
+    await Promise.all([
+      supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+      supabase
+        .from("links")
+        .select("*")
+        .eq("profile_id", user.id)
+        .order("sort_order", { ascending: true }),
+    ]);
 
-  const { data: linksData } = await supabase
-    .from("links")
-    .select("*")
-    .eq("profile_id", user.id)
-    .order("sort_order", { ascending: true });
+  const queryErrors = [
+    profileError ? `Profile: ${profileError.message}` : null,
+    linksError ? `Links: ${linksError.message}` : null,
+  ].filter(Boolean);
 
   return (
     <DashboardEditor
@@ -60,6 +63,7 @@ async function DashboardContent() {
       userEmail={user.email ?? null}
       initialProfile={(profileData as Profile | null) ?? null}
       initialLinks={(linksData as LinkItem[]) ?? []}
+      loadError={queryErrors.length > 0 ? queryErrors.join(" | ") : null}
     />
   );
 }
