@@ -48,12 +48,6 @@ alter table public.profiles enable row level security;
 alter table public.links enable row level security;
 alter table public.scans enable row level security;
 
--- Grant Data API access; RLS policies below restrict which rows each role can access.
-grant select on public.profiles, public.links to anon, authenticated;
-grant insert, update, delete on public.profiles, public.links to authenticated;
-grant insert on public.scans to anon, authenticated;
-grant select on public.scans to authenticated;
-
 -- Profiles: public read, owner write
 drop policy if exists "Public profiles are viewable by everyone" on public.profiles;
 create policy "Public profiles are viewable by everyone"
@@ -158,6 +152,13 @@ create policy "Owners can view their own scans"
   for select
   to authenticated
   using (profile_id = auth.uid());
+
+-- Table-level grants required alongside RLS policies
+grant usage on schema public to anon, authenticated;
+grant select on table public.profiles, public.links to anon, authenticated;
+grant insert, update, delete on table public.profiles, public.links to authenticated;
+grant insert on table public.scans to anon, authenticated;
+grant select on table public.scans to authenticated;
 
 -- 5. Atomic click counter RPC (safe for public visitors without exposing link update RLS)
 create or replace function public.increment_link_click(target_link_id uuid)
