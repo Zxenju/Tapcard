@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import { DashboardNav } from "@/components/DashboardNav";
+import { AnalyticsActivityBanner } from "@/components/AnalyticsActivityBanner";
 import { LinkItem, Profile, Scan } from "@/types/database";
 import {
   AlertCircle,
@@ -97,6 +98,7 @@ async function AnalyticsContent() {
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
       <DashboardNav
+        userId={user.id}
         savedSlug={profile?.slug ?? null}
         userEmail={user.email ?? null}
       />
@@ -144,6 +146,12 @@ async function AnalyticsContent() {
             </div>
           </div>
         )}
+
+        <AnalyticsActivityBanner
+          userId={user.id}
+          currentScans={totalScans}
+          currentClicks={totalLinkClicks}
+        />
 
         {/* Summary KPIs */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

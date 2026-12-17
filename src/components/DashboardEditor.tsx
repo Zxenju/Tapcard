@@ -7,22 +7,33 @@ import { createClient } from "@/lib/supabase/client";
 import { LinkItem, Profile } from "@/types/database";
 import { normalizeUrl, sanitizeSlug, validateSlug } from "@/lib/utils";
 import { DashboardNav } from "./DashboardNav";
-import { CardView } from "./CardView";
+import { CardView, DevicePreviewMode } from "./CardView";
 import { QrNfcCard } from "./QrNfcCard";
+import { ColorWheelPicker } from "./ColorWheelPicker";
+import { DevicePreviewFrame } from "./DevicePreviewFrame";
+import {
+  CURATED_COLOR_COMBOS,
+  matchMonthlyTheme,
+  MONTHLY_THEMES,
+} from "@/lib/themes";
 import {
   AlertCircle,
   ArrowDown,
   ArrowUp,
+  Calendar,
   CheckCircle2,
   ExternalLink,
   ImagePlus,
   Link2,
   Loader2,
+  Monitor,
   Palette,
   Plus,
   Save,
   Smartphone,
   Sparkles,
+  Tablet,
+  TabletSmartphone,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -43,24 +54,6 @@ interface DashboardEditorProps {
   initialLinks: LinkItem[];
   loadError?: string | null;
 }
-
-const THEME_SWATCHES = [
-  "#111827",
-  "#2563eb",
-  "#059669",
-  "#7c3aed",
-  "#db2777",
-  "#d97706",
-];
-
-const BG_SWATCHES = [
-  "#ffffff",
-  "#f8fafc",
-  "#fffbeb",
-  "#f0fdf4",
-  "#0f172a",
-  "#18181b",
-];
 
 export function DashboardEditor({
   userId,
@@ -105,6 +98,16 @@ export function DashboardEditor({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [previewToast, setPreviewToast] = useState<string | null>(null);
+  const [deviceMode, setDeviceMode] = useState<DevicePreviewMode>("phone");
+  const [colorTab, setColorTab] = useState<"combos" | "wheel" | "monthly">(
+    "combos"
+  );
+
+  const currentMonth = new Date().getMonth() + 1;
+  const activeMonthlyTheme = useMemo(
+    () => matchMonthlyTheme(themeColor, bgColor),
+    [themeColor, bgColor]
+  );
 
   const cleanSlug = useMemo(() => sanitizeSlug(slug), [slug]);
   const slugValidationError = useMemo(
@@ -451,7 +454,11 @@ export function DashboardEditor({
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
-      <DashboardNav savedSlug={savedSlug} userEmail={userEmail} />
+      <DashboardNav
+        userId={userId}
+        savedSlug={savedSlug}
+        userEmail={userEmail}
+      />
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 py-8">
         <div className="grid lg:grid-cols-12 gap-8 items-start">
@@ -760,102 +767,178 @@ export function DashboardEditor({
               </div>
             </section>
 
-            {/* Colors */}
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-4">
-              <div className="flex items-center gap-2">
-                <Palette className="w-4 h-4 text-slate-700" />
-                <h2 className="text-sm font-bold text-slate-900">
-                  3. Theme Colors
-                </h2>
-              </div>
-
-              <div className="grid sm:grid-cols-2 gap-5">
-                <div>
-                  <label
-                    htmlFor="theme-color-hex"
-                    className="block text-xs font-semibold text-slate-600 mb-2"
-                  >
-                    Brand Accent Color
-                  </label>
-                  <div className="flex items-center gap-2.5">
-                    <input
-                      id="theme-color-picker"
-                      type="color"
-                      value={themeColor}
-                      onChange={(e) => setThemeColor(e.target.value)}
-                      aria-label="Theme color picker"
-                      className="w-10 h-10 rounded-xl border border-slate-200 cursor-pointer p-0.5 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
-                    />
-                    <input
-                      id="theme-color-hex"
-                      type="text"
-                      value={themeColor}
-                      onChange={(e) => setThemeColor(e.target.value)}
-                      aria-label="Brand accent hex color"
-                      className="w-28 rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-mono text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none"
-                    />
-                  </div>
-                  <div className="mt-2.5 flex flex-wrap gap-1.5">
-                    {THEME_SWATCHES.map((swatch) => (
-                      <button
-                        key={swatch}
-                        type="button"
-                        onClick={() => setThemeColor(swatch)}
-                        aria-label={`Select theme color ${swatch}`}
-                        style={{ backgroundColor: swatch }}
-                        className={`w-6 h-6 rounded-full border cursor-pointer transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${
-                          themeColor.toLowerCase() === swatch
-                            ? "scale-110 ring-2 ring-slate-900 ring-offset-1"
-                            : "border-slate-300"
-                        }`}
-                      />
-                    ))}
-                  </div>
+            {/* Colors & Themes */}
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <Palette className="w-4 h-4 text-slate-700" />
+                  <h2 className="text-sm font-bold text-slate-900">
+                    3. Colors &amp; Seasonal Themes
+                  </h2>
                 </div>
 
-                <div>
-                  <label
-                    htmlFor="bg-color-hex"
-                    className="block text-xs font-semibold text-slate-600 mb-2"
-                  >
-                    Card Background Color
-                  </label>
-                  <div className="flex items-center gap-2.5">
-                    <input
-                      id="bg-color-picker"
-                      type="color"
-                      value={bgColor}
-                      onChange={(e) => setBgColor(e.target.value)}
-                      aria-label="Background color picker"
-                      className="w-10 h-10 rounded-xl border border-slate-200 cursor-pointer p-0.5 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
-                    />
-                    <input
-                      id="bg-color-hex"
-                      type="text"
-                      value={bgColor}
-                      onChange={(e) => setBgColor(e.target.value)}
-                      aria-label="Card background hex color"
-                      className="w-28 rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-mono text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none"
-                    />
-                  </div>
-                  <div className="mt-2.5 flex flex-wrap gap-1.5">
-                    {BG_SWATCHES.map((swatch) => (
-                      <button
-                        key={swatch}
-                        type="button"
-                        onClick={() => setBgColor(swatch)}
-                        aria-label={`Select background color ${swatch}`}
-                        style={{ backgroundColor: swatch }}
-                        className={`w-6 h-6 rounded-full border cursor-pointer transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${
-                          bgColor.toLowerCase() === swatch
-                            ? "scale-110 ring-2 ring-slate-900 ring-offset-1"
-                            : "border-slate-300"
-                        }`}
-                      />
-                    ))}
+                {activeMonthlyTheme && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 border border-rose-200 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700">
+                    <Sparkles className="w-3 h-3" />
+                    {activeMonthlyTheme.monthLabel}: {activeMonthlyTheme.name}
+                  </span>
+                )}
+              </div>
+
+              {/* Customization Mode Tabs */}
+              <div className="grid grid-cols-3 rounded-xl bg-slate-100 p-1">
+                <button
+                  type="button"
+                  onClick={() => setColorTab("combos")}
+                  className={`rounded-lg py-2 px-2 text-xs font-semibold transition-all cursor-pointer ${
+                    colorTab === "combos"
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  Color Combos
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setColorTab("wheel")}
+                  className={`rounded-lg py-2 px-2 text-xs font-semibold transition-all cursor-pointer ${
+                    colorTab === "wheel"
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  Color Wheel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setColorTab("monthly")}
+                  className={`inline-flex items-center justify-center gap-1 rounded-lg py-2 px-2 text-xs font-semibold transition-all cursor-pointer ${
+                    colorTab === "monthly"
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <Calendar className="w-3.5 h-3.5 text-rose-600" />
+                  Monthly Themes
+                </button>
+              </div>
+
+              {colorTab === "combos" && (
+                <div className="space-y-3">
+                  <p className="text-xs text-slate-500">
+                    One-click high-contrast color pairings designed to look
+                    sharp on every screen.
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {CURATED_COLOR_COMBOS.map((combo) => {
+                      const isSelected =
+                        themeColor.toLowerCase() ===
+                          combo.themeColor.toLowerCase() &&
+                        bgColor.toLowerCase() === combo.bgColor.toLowerCase();
+                      return (
+                        <button
+                          key={combo.id}
+                          type="button"
+                          onClick={() => {
+                            setThemeColor(combo.themeColor);
+                            setBgColor(combo.bgColor);
+                          }}
+                          className={`rounded-xl border p-2.5 text-left transition-all cursor-pointer ${
+                            isSelected
+                              ? "border-slate-900 ring-2 ring-slate-900/15 bg-slate-50"
+                              : "border-slate-200 hover:border-slate-300 bg-white"
+                          }`}
+                        >
+                          <div className="flex items-center gap-1.5 mb-2">
+                            <span
+                              className="w-6 h-6 rounded-lg border border-black/10 shadow-xs"
+                              style={{ backgroundColor: combo.themeColor }}
+                            />
+                            <span
+                              className="w-6 h-6 rounded-lg border border-black/10 shadow-xs"
+                              style={{ backgroundColor: combo.bgColor }}
+                            />
+                          </div>
+                          <p className="text-[11px] font-semibold text-slate-800 truncate">
+                            {combo.name}
+                          </p>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-              </div>
+              )}
+
+              {colorTab === "wheel" && (
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <ColorWheelPicker
+                    id="theme-color"
+                    label="Brand Accent Color"
+                    value={themeColor}
+                    onChange={setThemeColor}
+                  />
+                  <ColorWheelPicker
+                    id="bg-color"
+                    label="Card Background Color"
+                    value={bgColor}
+                    onChange={setBgColor}
+                  />
+                </div>
+              )}
+
+              {colorTab === "monthly" && (
+                <div className="space-y-3">
+                  <p className="text-xs text-slate-500">
+                    Pick any famous monthly theme to apply its palette and
+                    matching seasonal card header artwork.
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                    {MONTHLY_THEMES.map((item) => {
+                      const isCurrentMonth = item.month === currentMonth;
+                      const isSelected = activeMonthlyTheme?.id === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setThemeColor(item.themeColor);
+                            setBgColor(item.bgColor);
+                          }}
+                          className={`relative rounded-xl border p-3 text-left transition-all cursor-pointer ${
+                            isSelected
+                              ? "border-slate-900 ring-2 ring-slate-900/15 bg-slate-50"
+                              : isCurrentMonth
+                              ? "border-rose-300 bg-rose-50/40 hover:border-rose-400"
+                              : "border-slate-200 hover:border-slate-300 bg-white"
+                          }`}
+                        >
+                          {isCurrentMonth && (
+                            <span className="absolute top-2 right-2 rounded-full bg-rose-600 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
+                              This Month
+                            </span>
+                          )}
+                          <div className="flex items-center gap-1.5 mb-2">
+                            <span
+                              className="w-5 h-5 rounded-md border border-black/10"
+                              style={{ backgroundColor: item.themeColor }}
+                            />
+                            <span
+                              className="w-5 h-5 rounded-md border border-black/10"
+                              style={{ backgroundColor: item.bgColor }}
+                            />
+                          </div>
+                          <p className="text-[11px] font-bold text-slate-900">
+                            {item.monthLabel} · {item.badge}
+                          </p>
+                          <p className="text-[10px] text-slate-500 truncate">
+                            {item.name}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </section>
 
             {/* Custom Links */}
@@ -966,53 +1049,81 @@ export function DashboardEditor({
             className="lg:col-span-5 lg:sticky lg:top-24 space-y-6 scroll-mt-24"
           >
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col items-center">
-              <div className="w-full flex items-center justify-between mb-4">
+              <div className="w-full flex flex-wrap items-center justify-between gap-2 mb-4">
                 <div className="flex items-center gap-2">
                   <Smartphone className="w-4 h-4 text-slate-700" />
                   <h2 className="text-sm font-bold text-slate-900">
-                    Live Mobile Preview
+                    Live Preview
                   </h2>
                 </div>
-                <span className="text-[11px] font-medium text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full">
-                  Instant Sync
-                </span>
+
+                {/* Multi-Device View Switcher */}
+                <div
+                  role="group"
+                  aria-label="Preview device size"
+                  className="inline-flex items-center gap-1 rounded-xl bg-slate-100 p-1"
+                >
+                  {(
+                    [
+                      { id: "phone", label: "Phone", icon: Smartphone },
+                      {
+                        id: "foldable",
+                        label: "Foldable",
+                        icon: TabletSmartphone,
+                      },
+                      { id: "tablet", label: "Tablet", icon: Tablet },
+                      { id: "desktop", label: "PC", icon: Monitor },
+                    ] as const
+                  ).map((item) => {
+                    const Icon = item.icon;
+                    const active = deviceMode === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setDeviceMode(item.id)}
+                        aria-pressed={active}
+                        className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition-all cursor-pointer ${
+                          active
+                            ? "bg-white text-slate-900 shadow-xs"
+                            : "text-slate-600 hover:text-slate-900"
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              <div className="relative w-full max-w-[320px] rounded-[2.6rem] bg-slate-900 p-3 shadow-xl">
-                <div className="mx-auto mb-2.5 h-5 w-24 rounded-full bg-slate-800 flex items-center justify-center">
-                  <div className="h-1.5 w-10 rounded-full bg-slate-700" />
-                </div>
-                <div className="h-[520px] w-full overflow-y-auto rounded-[1.9rem] bg-white">
-                  <CardView
-                    businessName={businessName}
-                    bio={bio}
-                    avatarUrl={avatarUrl}
-                    phone={phone}
-                    email={email}
-                    themeColor={themeColor}
-                    bgColor={bgColor}
-                    slug={cleanSlug || undefined}
-                    links={links
-                      .filter((l) => l.title.trim() || l.url.trim())
-                      .map((l) => ({
-                        id: l.id,
-                        title: l.title || l.url,
-                        url: l.url,
-                      }))}
-                    mode="preview"
-                    onDemoAction={handlePreviewAction}
-                  />
-                </div>
-                {previewToast && (
-                  <div
-                    role="status"
-                    aria-live="polite"
-                    className="absolute bottom-6 left-6 right-6 rounded-xl bg-slate-900/95 text-white text-xs px-3 py-2 shadow-lg text-center"
-                  >
-                    {previewToast}
-                  </div>
-                )}
-              </div>
+              <DevicePreviewFrame
+                deviceMode={deviceMode}
+                slug={cleanSlug || undefined}
+                bgColor={bgColor}
+                toast={previewToast}
+              >
+                <CardView
+                  businessName={businessName}
+                  bio={bio}
+                  avatarUrl={avatarUrl}
+                  phone={phone}
+                  email={email}
+                  themeColor={themeColor}
+                  bgColor={bgColor}
+                  slug={cleanSlug || undefined}
+                  links={links
+                    .filter((l) => l.title.trim() || l.url.trim())
+                    .map((l) => ({
+                      id: l.id,
+                      title: l.title || l.url,
+                      url: l.url,
+                    }))}
+                  mode="preview"
+                  deviceMode={deviceMode}
+                  onDemoAction={handlePreviewAction}
+                />
+              </DevicePreviewFrame>
             </div>
 
             <QrNfcCard

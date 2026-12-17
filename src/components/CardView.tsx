@@ -4,17 +4,30 @@ import React from "react";
 import {
   ArrowUpRight,
   Building2,
+  Clover,
+  Flame,
+  Flower2,
+  Ghost,
+  Heart,
+  Leaf,
   Mail,
   Phone,
+  Snowflake,
+  Sparkles,
+  Star,
+  Sun,
   UserPlus,
 } from "lucide-react";
 import { getContrastTextColor, isColorLight, normalizeUrl } from "@/lib/utils";
+import { matchMonthlyTheme, MonthlyTheme } from "@/lib/themes";
 
 export interface CardLinkPreview {
   id: string;
   title: string;
   url: string;
 }
+
+export type DevicePreviewMode = "phone" | "foldable" | "tablet" | "desktop";
 
 interface CardViewProps {
   businessName: string;
@@ -27,7 +40,65 @@ interface CardViewProps {
   slug?: string;
   links: CardLinkPreview[];
   mode: "demo" | "preview" | "public";
+  deviceMode?: DevicePreviewMode;
   onDemoAction?: (message: string) => void;
+}
+
+function SeasonalBannerDecor({
+  theme,
+  textColor,
+}: {
+  theme: MonthlyTheme;
+  textColor: string;
+}) {
+  const Icon = (() => {
+    switch (theme.accentKind) {
+      case "christmas":
+        return Snowflake;
+      case "hearts":
+        return Heart;
+      case "clover":
+        return Clover;
+      case "blossom":
+        return Flower2;
+      case "sun":
+      case "sunset":
+        return Sun;
+      case "leaves":
+        return Leaf;
+      case "spooky":
+        return Ghost;
+      case "harvest":
+        return Flame;
+      case "stars":
+        return Star;
+      default:
+        return Sparkles;
+    }
+  })();
+
+  return (
+    <div
+      aria-hidden="true"
+      className="absolute inset-0 pointer-events-none overflow-hidden"
+      style={{ color: textColor }}
+    >
+      <Icon className="w-12 h-12 absolute -top-2 left-3 opacity-15 rotate-[-14deg]" />
+      <Icon className="w-6 h-6 absolute top-4 left-24 opacity-20 rotate-12" />
+      <Icon className="w-9 h-9 absolute bottom-1 right-16 opacity-15 rotate-12" />
+      <Icon className="w-14 h-14 absolute -top-3 -right-2 opacity-15 rotate-[-18deg]" />
+      <span
+        className="absolute top-2.5 right-3 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold backdrop-blur-xs"
+        style={{
+          backgroundColor: "rgba(255,255,255,0.18)",
+          color: textColor,
+        }}
+      >
+        <Icon className="w-3 h-3" />
+        {theme.badge}
+      </span>
+    </div>
+  );
 }
 
 export function CardView({
@@ -41,12 +112,14 @@ export function CardView({
   slug,
   links,
   mode,
+  deviceMode = "phone",
   onDemoAction,
 }: CardViewProps) {
   const safeTheme = themeColor || "#111827";
   const safeBg = bgColor || "#ffffff";
   const lightBg = isColorLight(safeBg);
   const themeTextColor = getContrastTextColor(safeTheme);
+  const seasonalTheme = matchMonthlyTheme(safeTheme, safeBg);
 
   const primaryText = lightBg ? "text-slate-900" : "text-white";
   const secondaryText = lightBg ? "text-slate-600" : "text-slate-300";
@@ -54,6 +127,7 @@ export function CardView({
   const focusRing = lightBg
     ? "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
     : "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+
   const cardSurfaceStyle: React.CSSProperties = {
     backgroundColor: lightBg
       ? "rgba(15, 23, 42, 0.04)"
@@ -84,6 +158,10 @@ export function CardView({
     .map((part) => part[0]?.toUpperCase() ?? "")
     .join("");
 
+  const isWidePreview = deviceMode !== "phone";
+  const useTwoColLinks =
+    (deviceMode === "foldable" || deviceMode === "tablet") && links.length >= 4;
+
   return (
     <div
       className="w-full min-h-full flex flex-col justify-between transition-colors duration-200"
@@ -92,7 +170,7 @@ export function CardView({
       {/* Top accent banner */}
       <div>
         <div
-          className="h-24 w-full relative overflow-hidden"
+          className={`${isWidePreview ? "h-28" : "h-24"} w-full relative overflow-hidden`}
           style={{ backgroundColor: safeTheme }}
         >
           <div
@@ -102,10 +180,16 @@ export function CardView({
                 "radial-gradient(circle at 20% 20%, rgba(255,255,255,0.6), transparent 60%)",
             }}
           />
+          {seasonalTheme && (
+            <SeasonalBannerDecor
+              theme={seasonalTheme}
+              textColor={themeTextColor}
+            />
+          )}
         </div>
 
         {/* Profile header */}
-        <div className="px-5 pb-6 -mt-12 relative">
+        <div className="px-5 pb-6 -mt-12 relative mx-auto max-w-md w-full">
           <div className="flex flex-col items-center text-center">
             <div
               className="w-24 h-24 rounded-2xl shadow-lg flex items-center justify-center overflow-hidden border-4"
@@ -145,7 +229,7 @@ export function CardView({
 
             {bio && (
               <p
-                className={`mt-2.5 text-sm leading-relaxed max-w-xs whitespace-pre-line ${secondaryText}`}
+                className={`mt-2.5 text-sm leading-relaxed max-w-sm whitespace-pre-line ${secondaryText}`}
               >
                 {bio}
               </p>
@@ -205,7 +289,10 @@ export function CardView({
                     !email ? "col-span-2" : ""
                   }`}
                 >
-                  <Phone className="w-3.5 h-3.5 shrink-0" style={{ color: safeTheme }} />
+                  <Phone
+                    className="w-3.5 h-3.5 shrink-0"
+                    style={{ color: safeTheme }}
+                  />
                   <span className="truncate">{phone}</span>
                 </a>
               )}
@@ -224,7 +311,10 @@ export function CardView({
                     !phone ? "col-span-2" : ""
                   }`}
                 >
-                  <Mail className="w-3.5 h-3.5 shrink-0" style={{ color: safeTheme }} />
+                  <Mail
+                    className="w-3.5 h-3.5 shrink-0"
+                    style={{ color: safeTheme }}
+                  />
                   <span className="truncate">{email}</span>
                 </a>
               )}
@@ -232,11 +322,17 @@ export function CardView({
           )}
 
           {/* Custom Links */}
-          <div className="mt-5 space-y-2.5">
+          <div
+            className={`mt-5 ${
+              useTwoColLinks ? "grid grid-cols-2 gap-2.5" : "space-y-2.5"
+            }`}
+          >
             {links.length === 0 ? (
               <div
                 style={cardSurfaceStyle}
-                className={`border border-dashed rounded-xl py-6 px-4 text-center text-xs ${mutedText}`}
+                className={`border border-dashed rounded-xl py-6 px-4 text-center text-xs ${mutedText} ${
+                  useTwoColLinks ? "col-span-2" : ""
+                }`}
               >
                 No links added yet.
               </div>

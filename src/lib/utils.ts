@@ -5,6 +5,7 @@ const RESERVED_SLUGS = new Set([
   "login",
   "signup",
   "logout",
+  "nfc-guide",
   "_next",
   "favicon.ico",
   "robots.txt",

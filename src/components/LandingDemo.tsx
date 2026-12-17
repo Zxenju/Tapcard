@@ -53,6 +53,22 @@ const PRESETS = [
       { id: "3", title: "Read Engineering Blog", url: "https://example.com/blog" },
     ],
   },
+  {
+    id: "christmas",
+    label: "Dec · Christmas",
+    businessName: "Holly & Pine Bakery",
+    slug: "holly-pine",
+    bio: "Holiday gift boxes, artisan pastries & seasonal catering. Happy Holidays!",
+    phone: "+1 (212) 555-0177",
+    email: "orders@hollypine.example",
+    themeColor: "#b91c1c",
+    bgColor: "#fef2f2",
+    links: [
+      { id: "1", title: "Order Holiday Gift Boxes", url: "https://example.com/holiday" },
+      { id: "2", title: "Festive Catering Menu", url: "https://example.com/catering" },
+      { id: "3", title: "Visit Our Bakery", url: "https://maps.google.com" },
+    ],
+  },
 ];
 
 export function LandingDemo() {

@@ -1,8 +1,19 @@
 "use client";
 
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import type QRCodeStylingType from "qr-code-styling";
-import { Check, Copy, Download, Nfc, QrCode } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Download,
+  ExternalLink,
+  HelpCircle,
+  Nfc,
+  QrCode,
+} from "lucide-react";
 
 const subscribeNoop = () => () => {};
 
@@ -22,6 +33,7 @@ export function QrNfcCard({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const qrRef = useRef<QRCodeStylingType | null>(null);
   const [copiedNfc, setCopiedNfc] = useState(false);
+  const [showNfcGuide, setShowNfcGuide] = useState(true);
 
   const origin = useSyncExternalStore(
     subscribeNoop,
@@ -197,6 +209,84 @@ export function QrNfcCard({
                 <Copy className="w-3.5 h-3.5" />
               )}
             </button>
+          </div>
+
+          {/* Beginner NFC Setup Tutorial */}
+          <div className="rounded-xl border-2 border-emerald-200 bg-emerald-50/60 overflow-hidden shadow-xs">
+            <button
+              type="button"
+              onClick={() => setShowNfcGuide((prev) => !prev)}
+              aria-expanded={showNfcGuide}
+              className="w-full px-3.5 py-3 flex items-center justify-between gap-2 text-xs font-bold text-emerald-950 hover:bg-emerald-100/60 transition-colors cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                <span className="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                  <HelpCircle className="w-3.5 h-3.5" />
+                </span>
+                <span>
+                  New to NFC? Setup Tutorial
+                  <span className="ml-2 inline-flex items-center rounded-full bg-emerald-200/80 px-2 py-0.5 text-[10px] font-semibold text-emerald-900">
+                    Guide
+                  </span>
+                </span>
+              </span>
+              {showNfcGuide ? (
+                <ChevronUp className="w-4 h-4 text-emerald-700 shrink-0" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-emerald-700 shrink-0" />
+              )}
+            </button>
+
+            {showNfcGuide && (
+              <div className="border-t border-emerald-200 bg-white px-3.5 py-3.5 space-y-2.5 text-xs text-slate-600">
+                <ol className="space-y-2 list-decimal list-inside">
+                  <li>
+                    <span className="font-semibold text-slate-900">
+                      Get any blank NFC card or sticker
+                    </span>{" "}
+                    (NTAG213 / 215 / 216) and install the free{" "}
+                    <strong className="text-slate-900">NFC Tools</strong> app on
+                    iOS or Android.
+                  </li>
+                  <li>
+                    Tap <strong className="text-slate-900">Copy NFC Link</strong>{" "}
+                    above to copy your <code className="font-mono">?src=nfc</code>{" "}
+                    URL.
+                  </li>
+                  <li>
+                    In NFC Tools, go to{" "}
+                    <strong className="text-slate-900">
+                      Write → Add a record → URL / URI
+                    </strong>
+                    , paste your link, then tap{" "}
+                    <strong className="text-slate-900">Write</strong>.
+                  </li>
+                  <li>
+                    Hold the tag against the{" "}
+                    <strong className="text-slate-900">
+                      top edge of an iPhone
+                    </strong>{" "}
+                    or{" "}
+                    <strong className="text-slate-900">
+                      upper-back of an Android
+                    </strong>{" "}
+                    until it confirms.
+                  </li>
+                </ol>
+                <p className="rounded-lg bg-emerald-50 border border-emerald-200/80 px-2.5 py-2 text-[11px] text-emerald-900">
+                  Visitors don&apos;t need any app — they just tap their phone
+                  (screen awake) on your card to open your TapCard.
+                </p>
+                <Link
+                  href="/nfc-guide"
+                  target="_blank"
+                  className="inline-flex items-center justify-center gap-1.5 w-full rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition-colors"
+                >
+                  Open Full NFC Tutorial &amp; Troubleshooting
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            )}
           </div>
         </>
       )}
